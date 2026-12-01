@@ -1,8 +1,6 @@
 import type { Directive } from 'vue'
 import { animate } from 'motion-v'
 
-import { isLowPower } from '@/composables/usePerfMode'
-
 export interface RevealOptions {
   /** Transition delay in ms — used for staggering. */
   delay?: number
@@ -10,6 +8,8 @@ export interface RevealOptions {
   y?: number | 'grow'
   /** Blur radius in px the element resolves from (0 disables). */
   blur?: number
+  /** Starting scale for card reveals — 1 disables. */
+  scale?: number
 }
 
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1]
@@ -25,6 +25,8 @@ function revealElement(el: HTMLElement) {
   const grow = el.dataset.revealGrow === '1'
   const delay = Number(el.dataset.revealDelay ?? 0)
   const blur = Number(el.dataset.revealBlur ?? 0)
+  const scale = Number(el.dataset.revealScale ?? 1)
+  const offset = Number(el.dataset.revealY ?? 28)
 
   // Delay is applied outside of `animate` — motion-v's own delay option
   // proved unreliable here (staggered elements never animated).
@@ -41,13 +43,18 @@ function revealElement(el: HTMLElement) {
     if (blur > 0) {
       animate(
         el,
-        { opacity: [0, 1], y: [28, 0], filter: [`blur(${blur}px)`, 'blur(0px)'] },
+        {
+          opacity: [0, 1],
+          y: [offset, 0],
+          scale: [scale, 1],
+          filter: [`blur(${blur}px)`, 'blur(0px)'],
+        },
         options,
       )
       return
     }
 
-    animate(el, { opacity: [0, 1], y: [28, 0] }, options)
+    animate(el, { opacity: [0, 1], y: [offset, 0], scale: [scale, 1] }, options)
   }
 
   function clearInline() {
@@ -103,15 +110,23 @@ export const vReveal: Directive<HTMLElement, RevealOptions> = {
   mounted(el, binding) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
-    const { delay = 0, y = 28, blur = isLowPower() ? 0 : 6 } = binding.value ?? {}
+    // No blur by default. An animated `filter` re-rasterises the element on
+    // every frame, and with a screenful of cards revealing at once that was one
+    // of the heaviest things on the page. The drawer reveal never blurred
+    // either, so the default now matches it; pass `blur` to opt back in.
+    const { delay = 0, y = 28, blur = 0, scale = 1 } = binding.value ?? {}
     const grow = y === 'grow'
 
     el.dataset.revealGrow = grow ? '1' : '0'
     el.dataset.revealDelay = String(delay)
     el.dataset.revealBlur = String(grow ? 0 : blur)
+    el.dataset.revealScale = String(scale)
+    // Stored so the animation starts from the requested offset — before this,
+    // `y` only shaped the pre-trigger state and the rise always ran from 28px.
+    el.dataset.revealY = String(grow ? 0 : y)
 
     el.style.opacity = '0'
-    el.style.transform = grow ? 'scaleY(0)' : `translateY(${y}px)`
+    el.style.transform = grow ? 'scaleY(0)' : `translateY(${y}px) scale(${scale})`
     if (grow) el.style.transformOrigin = 'top'
     if (!grow && blur > 0) el.style.filter = `blur(${blur}px)`
 

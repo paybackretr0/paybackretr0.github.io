@@ -239,7 +239,10 @@ export function createRoomScene(
     powerPreference: 'high-performance',
   })
   renderer.setClearAlpha(0)
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.mobile ? 1.25 : 1.5))
+  // The room is a dark, deliberately soft backdrop drawn behind the type, so it
+  // does not need a retina buffer: 1.25× is visually identical here and removes
+  // ~30% of the fragment work of a 1.5× buffer on every frame.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.mobile ? 1 : 1.25))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.05
   const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4)
@@ -437,7 +440,9 @@ export function createRoomScene(
   const dustPhases = new Float32Array(dustCount)
   const dustSpeeds = new Float32Array(dustCount)
 
-  const beamSide = new THREE.Vector3().crossVectors(beamUnit, new THREE.Vector3(0, 1, 0)).normalize()
+  const beamSide = new THREE.Vector3()
+    .crossVectors(beamUnit, new THREE.Vector3(0, 1, 0))
+    .normalize()
   const beamUp = new THREE.Vector3().crossVectors(beamSide, beamUnit).normalize()
 
   for (let i = 0; i < dustCount; i += 1) {
@@ -545,6 +550,8 @@ export function createRoomScene(
   let portraitLift = 0.12
 
   function onPointerMove(event: PointerEvent): void {
+    // Only a mouse steers the camera — a finger dragging to scroll must not.
+    if (event.pointerType !== 'mouse') return
     pointer.targetX = (event.clientX / window.innerWidth) * 2 - 1
     pointer.targetY = (event.clientY / window.innerHeight) * 2 - 1
   }
@@ -555,12 +562,12 @@ export function createRoomScene(
     const drift = Math.sin(time * 0.11) * 0.07
 
     camera.position.set(
-      CAM_BASE.x + drift + pointer.x * 0.22,
-      CAM_BASE.y - pointer.y * 0.07 + scrollProgress * 0.45,
+      CAM_BASE.x + drift + pointer.x * 0.5,
+      CAM_BASE.y - pointer.y * 0.16 + scrollProgress * 0.45,
       CAM_BASE.z * portraitScale * (1 + scrollProgress * 0.22),
     )
     camera.lookAt(
-      LOOK_BASE.x + pointer.x * 0.1,
+      LOOK_BASE.x + pointer.x * 0.24,
       LOOK_BASE.y + portraitLift + scrollProgress * 0.1,
       LOOK_BASE.z,
     )
@@ -586,16 +593,31 @@ export function createRoomScene(
   let frames = 0
   let elapsed = 0
   let degraded = false
+  /** Minimum gap between draws once degraded — 0 means "every frame". */
+  let minFrame = 0
+  let lastDraw = 0
 
   function degrade(): void {
     degraded = true
     renderer.setPixelRatio(1)
     dustMaterial.opacity = 0.28
     scene.environmentIntensity = 0.3
+    // A machine that cannot hold 40fps is not served by drawing the ambience
+    // 60 times a second: the room is a slow camera drift and dust in a shaft of
+    // light, so half the draws cost nothing visible and give the scroll above
+    // it the frames back. Timing still comes from the clock, so the dust drifts
+    // at the same speed.
+    minFrame = 1000 / 30
   }
 
   function frame(): void {
     raf = requestAnimationFrame(frame)
+
+    // Checked before anything is drawn or simulated, so a skipped frame is
+    // nearly free. `clock.getDelta()` then returns the full elapsed time.
+    const now = performance.now()
+    if (minFrame && now - lastDraw < minFrame) return
+    lastDraw = now
 
     const delta = Math.min(clock.getDelta(), 0.05)
     const time = clock.elapsedTime
@@ -712,4 +734,3 @@ export function createRoomScene(
     },
   }
 }
-

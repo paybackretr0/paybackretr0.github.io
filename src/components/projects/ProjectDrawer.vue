@@ -47,16 +47,19 @@
             <p class="text-[13px] leading-6 text-muted">{{ project.desc[locale] }}</p>
 
             <!-- System architecture -->
-            <section class="mt-8">
+            <section class="drawer-seq mt-8">
               <h4
-                class="flex items-center gap-2 font-mono text-[10.5px] tracking-[0.22em] text-copy/70 uppercase"
+                class="drawer-seq-item flex items-center gap-2 font-mono text-[10.5px] tracking-[0.22em] text-copy/70 uppercase"
               >
                 <Boxes class="h-3.5 w-3.5 text-primary-soft" />
                 {{ t.projects.drawer.architecture }}
               </h4>
               <div class="mt-4 flex flex-col">
                 <template v-for="(layer, i) in project.architecture" :key="i">
-                  <div class="neu-inset flex items-center gap-3.5 rounded-[14px] px-4 py-3">
+                  <div
+                    :style="{ '--row': i + 1 }"
+                    class="drawer-seq-item neu-inset flex items-center gap-3.5 rounded-[14px] px-4 py-3"
+                  >
                     <span
                       class="neu-raised-sm flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-muted-2"
                     >
@@ -70,7 +73,8 @@
                   </div>
                   <div
                     v-if="i < project.architecture.length - 1"
-                    class="flex items-center justify-center gap-1.5 py-1.5"
+                    :style="{ '--row': i + 1 }"
+                    class="drawer-seq-item flex items-center justify-center gap-1.5 py-1.5"
                     aria-hidden="true"
                   >
                     <span class="h-4 w-px bg-line/60" />
@@ -81,18 +85,19 @@
             </section>
 
             <!-- Database schema -->
-            <section class="mt-8">
+            <section class="drawer-seq mt-8">
               <h4
-                class="flex items-center gap-2 font-mono text-[10.5px] tracking-[0.22em] text-copy/70 uppercase"
+                class="drawer-seq-item flex items-center gap-2 font-mono text-[10.5px] tracking-[0.22em] text-copy/70 uppercase"
               >
                 <Database class="h-3.5 w-3.5 text-primary-soft" />
                 {{ t.projects.drawer.schema }}
               </h4>
               <div class="mt-4 space-y-3">
                 <div
-                  v-for="table in project.schema"
+                  v-for="(table, ti) in project.schema"
                   :key="table.table"
-                  class="neu-inset overflow-hidden rounded-[16px]"
+                  :style="{ '--row': ti + 1 }"
+                  class="drawer-seq-item neu-inset overflow-hidden rounded-[16px]"
                 >
                   <div
                     class="flex items-center gap-2 border-b border-line/60 px-4 py-2 font-mono text-[11px] font-semibold text-accent"
@@ -102,9 +107,10 @@
                   </div>
                   <ul class="divide-y divide-line/40">
                     <li
-                      v-for="col in table.columns"
+                      v-for="(col, ci) in table.columns"
                       :key="col.name"
-                      class="flex items-center justify-between gap-3 px-4 py-1.5 font-mono text-[11.5px]"
+                      :style="{ '--col': ci }"
+                      class="drawer-schema-row flex items-center justify-between gap-3 px-4 py-1.5 font-mono text-[11.5px]"
                     >
                       <span class="flex min-w-0 items-center gap-2">
                         <KeyRound v-if="col.key" class="h-3 w-3 shrink-0 text-warn" />
@@ -127,18 +133,19 @@
             </section>
 
             <!-- Features -->
-            <section class="mt-8">
+            <section class="drawer-seq mt-8">
               <h4
-                class="flex items-center gap-2 font-mono text-[10.5px] tracking-[0.22em] text-copy/70 uppercase"
+                class="drawer-seq-item flex items-center gap-2 font-mono text-[10.5px] tracking-[0.22em] text-copy/70 uppercase"
               >
                 <CheckCircle2 class="h-3.5 w-3.5 text-primary-soft" />
                 {{ t.projects.features }}
               </h4>
               <ul class="mt-4 grid gap-2">
                 <li
-                  v-for="feature in project.features[locale]"
+                  v-for="(feature, fi) in project.features[locale]"
                   :key="feature"
-                  class="flex items-start gap-2.5"
+                  :style="{ '--row': fi + 1 }"
+                  class="drawer-seq-item flex items-start gap-2.5"
                 >
                   <span
                     class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent/15"
@@ -323,6 +330,63 @@ onBeforeUnmount(() => {
 }
 .drawer-body::-webkit-scrollbar-thumb:hover {
   background: var(--scroll-thumb-hover);
+}
+
+/* Content enters with the site's reveal language — the shared `reveal-in`
+   rise from style.css, staggered by source order. The animation lives on the
+   children rather than on `.drawer-enter-active`, because Vue drops that
+   class after 0.35s while these keep running. No blur: in a 460px panel it
+   would only make the text look out of focus. */
+.drawer-body > * {
+  animation: reveal-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--drawer-step, 0) * 55ms + 90ms);
+}
+
+.drawer-body > *:nth-child(2) {
+  --drawer-step: 1;
+}
+.drawer-body > *:nth-child(3) {
+  --drawer-step: 2;
+}
+.drawer-body > *:nth-child(4) {
+  --drawer-step: 3;
+}
+.drawer-body > *:nth-child(5) {
+  --drawer-step: 4;
+}
+.drawer-body > *:nth-child(6) {
+  --drawer-step: 5;
+}
+
+/* The architecture and schema are lists of their own, so those sections do not
+   fade in as one slab: the section holds still and hands the entrance to each
+   row, continuing its own step on a shorter 42ms beat. Per-row opacity also
+   avoids a row being double-faded by an animating container. */
+.drawer-body > .drawer-seq {
+  animation: none;
+  --drawer-base: calc(var(--drawer-step, 0) * 55ms + 90ms);
+}
+
+.drawer-seq-item {
+  animation: reveal-row 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--drawer-base, 90ms) + var(--row, 0) * 42ms);
+}
+
+/* A table's columns fill in under its header, one line at a time, 100ms
+   behind the card that holds them. */
+.drawer-schema-row {
+  animation: reveal-row 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(
+    var(--drawer-base, 90ms) + var(--row, 0) * 42ms + 100ms + var(--col, 0) * 26ms
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-body > *,
+  .drawer-seq-item,
+  .drawer-schema-row {
+    animation: none;
+  }
 }
 
 /* Slide-over transition */

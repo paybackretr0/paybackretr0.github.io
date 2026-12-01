@@ -1,5 +1,18 @@
 <template>
-  <div v-reveal class="max-w-3xl" :class="alignClasses">
+  <div v-reveal class="relative max-w-3xl" :class="alignClasses">
+    <!-- Oversized folio number behind the heading. It trails the scroll and
+         leans away from the cursor, so the plane it sits on stays visibly
+         behind the type in front of it. -->
+    <span
+      v-if="index"
+      v-parallax="{ speed: -72, depth: -14 }"
+      aria-hidden="true"
+      class="section-index"
+      :class="`section-index--${effectiveAlign}`"
+    >
+      {{ index }}
+    </span>
+
     <!-- Mono index + gradient rule + eyebrow -->
     <p
       class="flex items-center gap-3 font-mono text-[11px] tracking-[0.28em] text-accent uppercase"

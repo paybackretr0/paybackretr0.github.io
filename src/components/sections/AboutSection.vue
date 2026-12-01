@@ -11,19 +11,28 @@
         />
 
         <div class="mt-8 space-y-5">
-          <p v-reveal="{ delay: 100 }" class="text-[15px] leading-8 text-muted sm:text-base">
+          <p
+            v-reveal="{ delay: 90, y: 22, scale: 0.985, blur: 0 }"
+            class="text-[15px] leading-8 text-muted sm:text-base"
+          >
             {{ t.about.p1 }}
           </p>
-          <p v-reveal="{ delay: 180 }" class="text-[15px] leading-8 text-muted sm:text-base">
+          <p
+            v-reveal="{ delay: 145, y: 22, scale: 0.985, blur: 0 }"
+            class="text-[15px] leading-8 text-muted sm:text-base"
+          >
             {{ t.about.p2 }}
           </p>
-          <p v-reveal="{ delay: 260 }" class="text-[15px] leading-8 text-muted sm:text-base">
+          <p
+            v-reveal="{ delay: 200, y: 22, scale: 0.985, blur: 0 }"
+            class="text-[15px] leading-8 text-muted sm:text-base"
+          >
             {{ t.about.p3 }}
           </p>
         </div>
 
         <!-- Strengths -->
-        <div v-reveal="{ delay: 340 }" class="mt-9">
+        <div v-reveal="{ delay: 255, y: 22, scale: 0.985, blur: 0 }" class="mt-9">
           <p class="text-xs font-semibold tracking-[0.2em] text-copy/70 uppercase">
             {{ t.about.strengths }}
           </p>
@@ -40,7 +49,7 @@
 
         <!-- Currently -->
         <div
-          v-reveal="{ delay: 420 }"
+          v-reveal="{ delay: 310, y: 22, scale: 0.985, blur: 0 }"
           v-spotlight
           class="glass card-glow relative mt-10 overflow-hidden rounded-[22px] p-6 sm:p-7"
         >

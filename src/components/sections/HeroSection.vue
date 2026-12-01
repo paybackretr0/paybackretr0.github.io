@@ -8,8 +8,9 @@
 
     <div class="relative z-10 mx-auto w-full max-w-6xl px-6">
       <div class="hero-grid">
-        <!-- Copy column: the type owns the left half -->
-        <div class="hero-copy">
+        <!-- Copy column: the type owns the left half. It drifts a little with
+             the scroll so the print in front of it reads as a separate plane. -->
+        <div v-parallax="{ speed: 30, depth: 10 }" class="hero-copy">
           <p data-hero class="hero-eyebrow">{{ t.hero.eyebrow }}</p>
 
           <h1 class="hero-name">
@@ -23,9 +24,14 @@
           </p>
         </div>
 
-        <!-- Print column: the photograph is the only "real" object on the page -->
+        <!-- Print column: the photograph is the only "real" object on the page.
+             It travels furthest, which is what gives the hero its parallax depth. -->
         <div data-hero class="hero-print">
-          <PortraitFrame :caption="t.hero.eyebrow" :meta="site.location" />
+          <!-- Parallax lives on an inner layer: GSAP writes `translate: none`
+               inline on the column it animates, which would cancel it here. -->
+          <div v-parallax="{ speed: 90, depth: 26 }">
+            <PortraitFrame :caption="t.hero.eyebrow" :meta="site.location" />
+          </div>
         </div>
 
         <!-- Below the print on a phone, the second row of the spread on desktop -->

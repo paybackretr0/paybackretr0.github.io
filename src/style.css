@@ -718,7 +718,11 @@ button,
         color-mix(in srgb, var(--room-beam) 9%, transparent),
         transparent 70%
       ),
-      linear-gradient(180deg, color-mix(in srgb, var(--room-wall) 92%, var(--ink)) 0%, var(--ink) 82%);
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--room-wall) 92%, var(--ink)) 0%,
+        var(--ink) 82%
+      );
     transition: opacity 900ms var(--ease-out-quint);
   }
 
@@ -1062,6 +1066,63 @@ button,
     }
   }
 
+  /* ── Parallax layers (v-parallax, directives/parallax.ts) ─
+     JS writes only the numeric travel into --parallax-y; the
+     translate itself is declared here, so it composes with
+     transform (GSAP entrances, tilt) and individual rotate on
+     the print instead of overwriting them. */
+  .parallax-layer {
+    translate: var(--depth-x, 0px) calc(var(--parallax-y, 0px) + var(--depth-y, 0px));
+  }
+
+  .parallax-layer[data-parallax-active='true'] {
+    will-change: translate;
+  }
+
+  /* ── Oversized section folio ─────────────────────────────
+     The heading's index set as a giant outlined serif number
+     behind the text, drifting against the scroll so each
+     section has a background plane the copy sits in front of.
+     Decorative only: aria-hidden, no layout size. */
+  .section-index {
+    position: absolute;
+    top: -0.18em;
+    z-index: -1;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: clamp(5.5rem, 13vw, 10.5rem);
+    line-height: 0.8;
+    letter-spacing: -0.04em;
+    color: transparent;
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--accent) 22%, transparent);
+    -webkit-mask-image: linear-gradient(180deg, #000 16%, transparent 88%);
+    mask-image: linear-gradient(180deg, #000 16%, transparent 88%);
+    opacity: 0.8;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .section-index--left {
+    right: 0;
+  }
+
+  .section-index--center {
+    left: 0;
+    right: 0;
+    text-align: center;
+  }
+
+  .section-index--right {
+    left: 0;
+  }
+
+  /* Without text-stroke the outline would vanish — fall back to a flat tint. */
+  @supports not (-webkit-text-stroke: 1px red) {
+    .section-index {
+      color: color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+  }
+
   /* ── Static stand-in for the WebGL hero ──────────────────
      Also what the prerenderer captures, so it has to look
      deliberate rather than empty. `HeroFallback.vue` paints
@@ -1084,6 +1145,40 @@ button,
         transparent 74%
       );
     transition: opacity 0.9s var(--ease-out-quint);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   Overlay reveal
+   ──────────────────────────────────────────────────────────
+   The shared entrance for surfaces that mount on demand —
+   the project drawer, the mobile menu, the navbar controls.
+   A short rise with a hint of scale, on the same curve as
+   v-reveal, so every panel arrives the same way. */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+    scale: 0.985;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+/* Rows inside a revealed surface (drawer lists, menu options) take a shorter
+   hop: 22px inside a list reads as a jump, and scaling small text only softens
+   it. Shared here so every list rises the same distance. */
+@keyframes reveal-row {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
   }
 }
 
@@ -1153,11 +1248,70 @@ button,
 }
 
 /* ══════════════════════════════════════════════════════════
-   Language switch (View Transitions) */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.45s;
-  animation-timing-function: var(--ease-out-quint);
+   Switch transitions (View Transitions)
+   ──────────────────────────────────────────────────────────
+   Both switches snapshot the frame, so the old state stays
+   painted instead of flashing. Language is a hard diagonal
+   wipe: the new page slides across the old one, which scales
+   up and blurs underneath to give it depth. Theme is a circle
+   opening from the toggle itself, so the change is visibly
+   anchored to the button that caused it.
+
+   Only the mode attribute the composables set decides which
+   one runs; without it (unsupported browser, low power,
+   reduced motion) the pseudo-tree never exists and both
+   switches stay instant. */
+html[data-fx]::view-transition-group(root) {
+  animation: none;
+}
+
+html[data-fx='lang']::view-transition-old(root) {
+  animation: lang-old 0.7s var(--ease-out-expo) both;
+}
+
+html[data-fx='lang']::view-transition-new(root) {
+  animation: lang-wipe 0.7s var(--ease-out-expo) both;
+  z-index: 1;
+}
+
+@keyframes lang-old {
+  from {
+    transform: scale(1);
+    filter: blur(0);
+  }
+  to {
+    transform: scale(1.04);
+    filter: blur(6px);
+  }
+}
+
+/* The leading edge is slanted, so the page reads as a curtain being pulled
+   across rather than a bar growing from the left. */
+@keyframes lang-wipe {
+  from {
+    clip-path: polygon(0 0, 0 0, -24% 100%, -24% 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 124% 0, 100% 100%, 0 100%);
+  }
+}
+
+html[data-fx='theme']::view-transition-old(root) {
+  animation: none;
+}
+
+html[data-fx='theme']::view-transition-new(root) {
+  animation: theme-circle 0.7s var(--ease-out-expo) both;
+  z-index: 1;
+}
+
+@keyframes theme-circle {
+  from {
+    clip-path: circle(0 at var(--fx-x, 50%) var(--fx-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--fx-r, 150vmax) at var(--fx-x, 50%) var(--fx-y, 50%));
+  }
 }
 
 /* ── Fallbacks ────────────────────────────────────────────── */
@@ -1217,6 +1371,9 @@ button,
     transition-duration: 0.01ms !important;
   }
   /* Ambient decoration freezes — it carries no information. */
+  .parallax-layer {
+    translate: none !important;
+  }
   .aurora-blob,
   .marquee-track {
     animation: none !important;

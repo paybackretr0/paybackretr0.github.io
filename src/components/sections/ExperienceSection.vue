@@ -25,7 +25,7 @@
             <li
               v-for="(entry, i) in group.entries"
               :key="entry.id"
-              v-reveal="{ delay: i * 120 }"
+              v-reveal="{ delay: i * 55, y: 22, scale: 0.985, blur: 0 }"
               class="relative pl-10 sm:pl-14"
             >
               <!-- Node dot -->

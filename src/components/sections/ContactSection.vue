@@ -5,8 +5,13 @@
       v-spotlight
       class="glass-strong relative overflow-hidden rounded-[26px] px-6 py-16 text-center sm:px-14 sm:py-20"
     >
-      <!-- Blueprint grid inside the CTA, masked to the top edge -->
-      <div aria-hidden="true" class="grid-lines pointer-events-none absolute inset-0 opacity-60" />
+      <!-- Blueprint grid inside the CTA, masked to the top edge. It trails the
+           card on scroll, so it reads as a surface behind the copy. -->
+      <div
+        v-parallax="{ speed: -34 }"
+        aria-hidden="true"
+        class="grid-lines pointer-events-none absolute inset-0 opacity-60"
+      />
 
       <div class="relative">
         <p

@@ -35,7 +35,7 @@
       <ol class="relative space-y-12">
         <template v-for="(item, i) in timeline" :key="item.key">
           <!-- Year marker on the line -->
-          <li v-if="item.kind === 'year'" class="relative h-10">
+          <li v-if="item.kind === 'year'" v-reveal="{ y: 12, blur: 0 }" class="relative h-10">
             <span
               class="neu-raised-sm absolute top-1/2 left-6 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full px-3.5 py-1 font-mono text-[11px] font-semibold tracking-[0.2em] text-copy/90 md:left-1/2"
             >
@@ -44,10 +44,12 @@
             </span>
           </li>
 
-          <!-- Commit row -->
+          <!-- Commit row — same entrance as the drawer's rows: a 22px rise
+               with a hint of scale on the shared expo curve, not the heavier
+               28px/0.97/blur the timeline used before. -->
           <li
             v-else
-            v-reveal="{ delay: (commitDelay(item) % 4) * 90 }"
+            v-reveal="{ delay: (commitDelay(item) % 4) * 55, y: 22, scale: 0.985, blur: 0 }"
             class="relative md:grid md:grid-cols-2 md:gap-x-24"
           >
             <!-- commit dot -->

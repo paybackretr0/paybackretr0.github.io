@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 
 import { cvDocs, portfolioDoc } from '@/data/docs'
 import { defaultLang, langFromPath, languages, otherLang, type SiteLang } from '@/data/seo'
+import { isLowPower } from '@/composables/usePerfMode'
 
 export type Lang = SiteLang
 
@@ -318,27 +319,45 @@ export function useLang() {
    * and its head tags, and the address bar stays shareable.
    *
    * Where the browser supports it, the navigation is wrapped in a View
-   * Transition so the two prerendered pages cross-fade instead of flashing
-   * white. Reduced motion keeps the plain, instant swap.
+   * Transition so the two prerendered pages wipe across each other instead of
+   * flashing white. Reduced motion and low-power devices keep the plain,
+   * instant swap.
    */
   const toggleLang = () => {
     const next = otherLang(locale.value)
 
+    // Returning the navigation promise is what makes the effect real: the
+    // browser holds the frame until the other language has actually rendered.
+    // Without it both snapshots are the same page and the switch reads as a
+    // plain flash.
     const navigate = () => {
       setLocale(next)
-      void router.push(languages[next].path)
+      return router.push(languages[next].path)
     }
 
     const doc = document as Document & {
-      startViewTransition?: (callback: () => void) => unknown
+      startViewTransition?: (callback: () => void | Promise<unknown>) => {
+        finished: Promise<void>
+      }
     }
 
     const animated =
       typeof doc.startViewTransition === 'function' &&
+      !isLowPower() &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    if (animated) doc.startViewTransition?.(navigate)
-    else navigate()
+    if (!animated) {
+      void navigate()
+      return
+    }
+
+    const root = document.documentElement
+    root.dataset.fx = 'lang'
+
+    const transition = doc.startViewTransition(() => navigate())
+    void transition.finished.finally(() => {
+      if (root.dataset.fx === 'lang') delete root.dataset.fx
+    })
   }
 
   const t = computed(() => translations[locale.value])

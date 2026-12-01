@@ -24,10 +24,14 @@
 
     <!-- Bento grid: feature tiles span two columns, small tiles one -->
     <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <!-- Pointer depth only: the cards are one plane, so they all shift
+           together. Scroll travel stays 0, or the grid would drift against the
+           heading it belongs to. -->
       <div
         v-for="(group, i) in techStack"
         :key="group.id"
-        v-reveal="{ delay: i * 70 }"
+        v-reveal="{ delay: i * 55, y: 22, scale: 0.985, blur: 0 }"
+        v-parallax="{ speed: 0, depth: 7 }"
         v-tilt="{ max: 5 }"
         v-spotlight
         class="glass card-glow group relative overflow-hidden rounded-[22px]"

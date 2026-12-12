@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { cvDocs, portfolioDoc } from '@/data/docs'
 import { defaultLang, langFromPath, languages, otherLang, type SiteLang } from '@/data/seo'
 import { isLowPower } from '@/composables/usePerfMode'
+import { triggerStagePulse } from '@/composables/useStageFocus'
+import { runLangCurtain } from '@/composables/useTransitionFx'
 
 export type Lang = SiteLang
 
@@ -324,40 +326,24 @@ export function useLang() {
    * instant swap.
    */
   const toggleLang = () => {
-    const next = otherLang(locale.value)
+    const prev = locale.value
+    const next = otherLang(prev)
 
-    // Returning the navigation promise is what makes the effect real: the
-    // browser holds the frame until the other language has actually rendered.
-    // Without it both snapshots are the same page and the switch reads as a
-    // plain flash.
     const navigate = () => {
       setLocale(next)
       return router.push(languages[next].path)
     }
 
-    const doc = document as Document & {
-      startViewTransition?: (callback: () => void | Promise<unknown>) => {
-        finished: Promise<void>
-      }
-    }
-
     const animated =
-      typeof doc.startViewTransition === 'function' &&
-      !isLowPower() &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      !isLowPower() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     if (!animated) {
       void navigate()
       return
     }
 
-    const root = document.documentElement
-    root.dataset.fx = 'lang'
-
-    const transition = doc.startViewTransition(() => navigate())
-    void transition.finished.finally(() => {
-      if (root.dataset.fx === 'lang') delete root.dataset.fx
-    })
+    triggerStagePulse('lang')
+    void runLangCurtain(prev, next, () => navigate())
   }
 
   const t = computed(() => translations[locale.value])

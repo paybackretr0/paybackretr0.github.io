@@ -1,5 +1,5 @@
 <template>
-  <section id="stack" class="section section-loose scroll-mt-24">
+  <section id="stack" ref="stackEl" class="section section-loose scroll-mt-24">
     <SectionHeading
       index="04"
       align="right"
@@ -10,7 +10,7 @@
 
     <!-- Endless tech strip: every item on the page, in one line -->
     <div class="mt-12">
-      <Marquee :duration="52">
+      <Marquee :duration="52" scroll-reactive>
         <span
           v-for="item in marqueeItems"
           :key="item"
@@ -22,16 +22,13 @@
       </Marquee>
     </div>
 
-    <!-- Bento grid: feature tiles span two columns, small tiles one -->
-    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      <!-- Pointer depth only: the cards are one plane, so they all shift
-           together. Scroll travel stays 0, or the grid would drift against the
-           heading it belongs to. -->
+    <!-- Bento grid: alternating column scroll parallax creates floating stone plates -->
+    <div class="perspective-stage mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       <div
         v-for="(group, i) in techStack"
         :key="group.id"
-        v-reveal="{ delay: i * 55, y: 22, scale: 0.985, blur: 0 }"
-        v-parallax="{ speed: 0, depth: 7 }"
+        v-reveal="{ delay: i * 55, y: 24, scale: 0.985, blur: 0 }"
+        v-parallax="{ speed: i % 2 === 0 ? 18 : -18, depth: 8 }"
         v-tilt="{ max: 5 }"
         v-spotlight
         class="glass card-glow group relative overflow-hidden rounded-[22px]"
@@ -61,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import {
   Bot,
   Code,
@@ -75,11 +72,17 @@ import {
   type LucideIcon,
 } from 'lucide-vue-next'
 import { useLang } from '@/composables/useLang'
+import { applyChapterDepth, useSectionChoreography } from '@/composables/useScrollChoreography'
 import { techStack, type TechGroup } from '@/data/techStack'
 import SectionHeading from '@/components/SectionHeading.vue'
 import Marquee from '@/components/ui/Marquee.vue'
 
 const { t, locale } = useLang()
+const stackEl = ref<HTMLElement | null>(null)
+
+useSectionChoreography(stackEl, (root) => {
+  applyChapterDepth(root)
+})
 
 /** Every technology once, for the scrolling strip above the grid. */
 const marqueeItems = computed(() => Array.from(new Set(techStack.flatMap((g) => g.items))))

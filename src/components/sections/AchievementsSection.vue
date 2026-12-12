@@ -1,5 +1,5 @@
 <template>
-  <section id="achievements" class="section section-tight scroll-mt-24">
+  <section id="achievements" ref="achievementsEl" class="section section-tight scroll-mt-24">
     <SectionHeading
       index="05"
       centered
@@ -8,12 +8,14 @@
       :desc="t.achievements.desc"
     />
 
-    <!-- Bento: Bangkit is the featured card, the rest fill the remaining cells -->
-    <div class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
+    <!-- Bento: Bangkit is the featured card with deeper elevation parallax -->
+    <div class="perspective-stage mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
       <div
         v-for="(item, i) in achievements"
         :key="item.id"
-        v-reveal="{ delay: i * 55, y: 22, scale: 0.985, blur: 0 }"
+        data-ach-card
+        v-parallax="{ speed: item.id === 'bangkit' ? 22 : i % 2 === 0 ? -12 : 12, depth: 6 }"
+        v-tilt="{ max: 4 }"
         v-spotlight
         class="glass card-glow relative flex flex-col overflow-hidden rounded-[22px]"
         :class="[spans[item.id] ?? '', item.id === 'bangkit' ? 'p-7 sm:p-9' : 'p-6']"
@@ -64,12 +66,39 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
+import gsap from 'gsap'
 import { ArrowUpRight, Award, BadgeCheck, Trophy, type LucideIcon } from 'lucide-vue-next'
 import { useLang } from '@/composables/useLang'
+import { applyChapterDepth, useSectionChoreography } from '@/composables/useScrollChoreography'
 import { achievements, type AchievementType } from '@/data/achievements'
 import SectionHeading from '@/components/SectionHeading.vue'
 
 const { t, locale } = useLang()
+const achievementsEl = ref<HTMLElement | null>(null)
+
+useSectionChoreography(achievementsEl, (root) => {
+  applyChapterDepth(root)
+
+  const cards = gsap.utils.toArray<HTMLElement>('[data-ach-card]', root)
+  if (!cards.length) return
+
+  gsap.from(cards, {
+    y: 36,
+    scale: 0.93,
+    rotateX: 6,
+    opacity: 0,
+    duration: 0.85,
+    stagger: 0.08,
+    ease: 'expo.out',
+    transformOrigin: 'top center',
+    scrollTrigger: {
+      trigger: root,
+      start: 'top 76%',
+      once: true,
+    },
+  })
+})
 
 const typeIcons: Record<AchievementType, LucideIcon> = {
   certification: BadgeCheck,

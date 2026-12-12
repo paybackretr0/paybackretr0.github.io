@@ -88,6 +88,11 @@
   --room-fog: #0b0a08;
   --room-shadow: #050403;
 
+  /* ── Full-page 3D sculpture (components/three/sculptureScene.three.ts) ── */
+  --sculpture-core: #17130f;
+  --sculpture-metal: #cfa96b;
+  --sculpture-rim: #9e7d4a;
+
   /* ── Billiard scene (components/three/billiardScene.three.ts) ─
      Plain hex on purpose: three.js cannot parse an `rgb()` string
      with alpha, and these values are read straight from CSS by
@@ -200,6 +205,10 @@
   /* A shadow has to stay dark in the day theme too, which is exactly why it
      cannot reuse --ink: in the light theme --ink is the plaster colour. */
   --room-shadow: #4a4033;
+
+  --sculpture-core: #e5ded1;
+  --sculpture-metal: #a98e68;
+  --sculpture-rim: #8f7755;
 
   /* Daylight table: the light theme is a different time of day, not a tint.
      Balls invert here — dark spheres with pale bands — because pale balls on
@@ -696,6 +705,25 @@ button,
   .tilt-target[data-tilt-active='true'] {
     will-change: transform;
     transition: transform 0.12s linear;
+  }
+
+  /* ── 3D perspective stage for scroll-choreographed cards ─ */
+  .perspective-stage {
+    perspective: 1100px;
+  }
+
+  .timeline-node {
+    transition:
+      transform 0.45s var(--ease-out-expo),
+      box-shadow 0.45s var(--ease-out-expo),
+      background-color 0.45s var(--ease-out-expo);
+  }
+
+  .timeline-node.is-active {
+    transform: translateX(-50%) scale(1.35);
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--primary) 24%, transparent),
+      0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
   }
 
   /* ══════════════════════════════════════════════════════
@@ -1296,22 +1324,20 @@ html[data-fx='lang']::view-transition-new(root) {
   }
 }
 
-html[data-fx='theme']::view-transition-old(root) {
-  animation: none;
+/* Navbar Sun / Moon rotational morph */
+.icon-morph-enter-active,
+.icon-morph-leave-active {
+  transition:
+    transform 260ms var(--ease-out-expo),
+    opacity 200ms var(--ease-out-quint);
 }
-
-html[data-fx='theme']::view-transition-new(root) {
-  animation: theme-circle 0.7s var(--ease-out-expo) both;
-  z-index: 1;
+.icon-morph-enter-from {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
 }
-
-@keyframes theme-circle {
-  from {
-    clip-path: circle(0 at var(--fx-x, 50%) var(--fx-y, 50%));
-  }
-  to {
-    clip-path: circle(var(--fx-r, 150vmax) at var(--fx-x, 50%) var(--fx-y, 50%));
-  }
+.icon-morph-leave-to {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.6);
 }
 
 /* ── Fallbacks ────────────────────────────────────────────── */

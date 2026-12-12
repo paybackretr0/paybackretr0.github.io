@@ -1,5 +1,5 @@
 <template>
-  <div class="git-stream">
+  <div ref="streamEl" class="git-stream">
     <!-- Toolbar -->
     <div
       class="neu-inset mb-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[22px] px-5 py-4"
@@ -25,15 +25,16 @@
     </div>
 
     <!-- Timeline -->
-    <div class="relative">
-      <!-- main branch line -->
+    <div ref="timelineEl" class="perspective-stage relative">
+      <!-- main branch line (scrubbed down on scroll) -->
       <span
+        data-git-spine
         aria-hidden="true"
-        class="absolute inset-y-0 left-6 w-px -translate-x-1/2 bg-primary/40 md:left-1/2"
+        class="absolute inset-y-0 left-6 w-px origin-top -translate-x-1/2 bg-gradient-to-b from-accent via-primary/60 to-primary/20 md:left-1/2"
       />
 
       <ol class="relative space-y-12">
-        <template v-for="(item, i) in timeline" :key="item.key">
+        <template v-for="item in timeline" :key="item.key">
           <!-- Year marker on the line -->
           <li v-if="item.kind === 'year'" v-reveal="{ y: 12, blur: 0 }" class="relative h-10">
             <span
@@ -44,21 +45,20 @@
             </span>
           </li>
 
-          <!-- Commit row — same entrance as the drawer's rows: a 22px rise
-               with a hint of scale on the shared expo curve, not the heavier
-               28px/0.97/blur the timeline used before. -->
+          <!-- Commit row with alternating 3D perspective entrance -->
           <li
             v-else
-            v-reveal="{ delay: (commitDelay(item) % 4) * 55, y: 22, scale: 0.985, blur: 0 }"
+            :data-commit-side="item.side"
             class="relative md:grid md:grid-cols-2 md:gap-x-24"
           >
             <!-- commit dot -->
             <span
               class="absolute top-6 left-6 z-10 h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 bg-ink md:left-1/2"
-              :class="item.head ? 'animate-pulse-dot' : ''"
               :style="{
                 borderColor: BRANCH[item.branch].color,
-                boxShadow: `0 0 12px color-mix(in srgb, ${BRANCH[item.branch].color} 60%, transparent)`,
+                boxShadow: item.head
+                  ? `0 0 0 4px color-mix(in srgb, ${BRANCH[item.branch].color} 22%, transparent)`
+                  : 'none',
               }"
             />
             <!-- branch connector -->
@@ -74,12 +74,17 @@
             <!-- commit card -->
             <button
               type="button"
+              data-commit-card
+              v-tilt="{ max: 4 }"
+              v-spotlight
               class="group commit-card card-glow glass w-full rounded-[22px] p-5 text-left sm:p-6"
               :class="
                 item.side === 'left'
                   ? 'md:col-start-1 md:justify-self-end'
                   : 'md:col-start-2 md:justify-self-start'
               "
+              @pointerenter="setStageFocus(item.project.theme[0])"
+              @pointerleave="setStageFocus(null)"
               @click="$emit('select', item.project)"
             >
               <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -132,12 +137,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import gsap from 'gsap'
 import { ChevronRight, GitBranch } from 'lucide-vue-next'
 import { useLang } from '@/composables/useLang'
+import {
+  refreshScrollTriggers,
+  useSectionChoreography,
+} from '@/composables/useScrollChoreography'
+import { setStageFocus } from '@/composables/useStageFocus'
 import { projects, type Project } from '@/data/projects'
 
 const { t, locale } = useLang()
+const streamEl = ref<HTMLElement | null>(null)
+const timelineEl = ref<HTMLElement | null>(null)
 
 defineEmits<{ select: [project: Project] }>()
 
@@ -228,9 +241,69 @@ const timeline = computed<TimelineItem[]>(() => {
   return items
 })
 
-function commitDelay(item: TimelineItem): number {
-  return item.kind === 'commit' ? item.delay : 0
-}
+onBeforeUnmount(() => {
+  setStageFocus(null)
+})
+
+watch(filter, async () => {
+  setStageFocus(null)
+  await nextTick()
+  refreshScrollTriggers()
+})
+
+useSectionChoreography(streamEl, (root) => {
+  const spine = root.querySelector('[data-git-spine]')
+  if (spine && timelineEl.value) {
+    gsap.fromTo(
+      spine,
+      { scaleY: 0 },
+      {
+        scaleY: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: timelineEl.value,
+          start: 'top 78%',
+          end: 'bottom 68%',
+          scrub: 0.65,
+        },
+      },
+    )
+  }
+
+  const rows = gsap.utils.toArray<HTMLElement>('[data-commit-side]', root)
+  for (const row of rows) {
+    const card = row.querySelector('[data-commit-card]')
+    if (!card) continue
+    const isLeft = row.dataset.commitSide === 'left'
+
+    gsap.fromTo(
+      card,
+      {
+        x: isLeft ? -36 : 36,
+        y: 26,
+        scale: 0.92,
+        rotateY: isLeft ? 4 : -4,
+        opacity: 0,
+        clipPath: 'inset(0% 0% 14% 0% round 22px)',
+      },
+      {
+        x: 0,
+        y: 0,
+        scale: 1,
+        rotateY: 0,
+        opacity: 1,
+        clipPath: 'inset(0% 0% 0% 0% round 22px)',
+        duration: 0.9,
+        ease: 'expo.out',
+        scrollTrigger: {
+          trigger: row,
+          start: 'top 86%',
+          once: true,
+        },
+      },
+    )
+  }
+})
 </script>
 
 <style scoped>

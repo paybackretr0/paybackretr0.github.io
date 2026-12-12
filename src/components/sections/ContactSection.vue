@@ -1,10 +1,16 @@
 <template>
-  <section id="contact" class="section section-loose scroll-mt-24">
+  <section id="contact" ref="contactEl" class="section section-loose scroll-mt-24">
     <div
-      v-reveal
+      data-contact-card
       v-spotlight
-      class="glass-strong relative overflow-hidden rounded-[26px] px-6 py-16 text-center sm:px-14 sm:py-20"
+      class="glass relative overflow-hidden rounded-[26px] bg-surface/90 px-6 py-16 text-center sm:px-14 sm:py-20"
     >
+      <!-- Scrubbed bronze top accent hairline -->
+      <span
+        data-contact-rule
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-x-10 top-0 h-px origin-center bg-gradient-to-r from-transparent via-accent/70 to-transparent"
+      />
       <!-- Blueprint grid inside the CTA, masked to the top edge. It trails the
            card on scroll, so it reads as a surface behind the copy. -->
       <div
@@ -57,14 +63,63 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import gsap from 'gsap'
 import { Clock, Mail } from 'lucide-vue-next'
 import { useLang } from '@/composables/useLang'
+import { useSectionChoreography } from '@/composables/useScrollChoreography'
 import { site } from '@/data/site'
 import SocialLinks from '@/components/SocialLinks.vue'
 import MagneticButton from '@/components/MagneticButton.vue'
 
 const { t } = useLang()
+const contactEl = ref<HTMLElement | null>(null)
+
+useSectionChoreography(contactEl, (root) => {
+  const card = root.querySelector('[data-contact-card]')
+  const rule = root.querySelector('[data-contact-rule]')
+
+  if (card) {
+    // Editorial curtain expand + scale zoom-in (zero backdrop-filter → 60fps)
+    gsap.fromTo(
+      card,
+      {
+        scale: 0.94,
+        y: 32,
+        clipPath: 'inset(8% 4% 8% 4% round 26px)',
+      },
+      {
+        scale: 1,
+        y: 0,
+        clipPath: 'inset(0% 0% 0% 0% round 26px)',
+        ease: 'none',
+        scrollTrigger: {
+          trigger: root,
+          start: 'top 90%',
+          end: 'center 62%',
+          scrub: 0.65,
+        },
+      },
+    )
+  }
+
+  if (rule) {
+    gsap.fromTo(
+      rule,
+      { scaleX: 0 },
+      {
+        scaleX: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: root,
+          start: 'top 82%',
+          end: 'center 60%',
+          scrub: 0.65,
+        },
+      },
+    )
+  }
+})
 
 /** Split the title around the serif-accented word (mirrors SectionHeading).
     Falls back to the full title when the accent isn't found. */

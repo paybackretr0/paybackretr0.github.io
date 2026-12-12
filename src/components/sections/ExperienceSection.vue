@@ -1,5 +1,5 @@
 <template>
-  <section id="experience" class="section section-loose scroll-mt-24">
+  <section id="experience" ref="experienceEl" class="section section-loose scroll-mt-24">
     <SectionHeading
       index="02"
       :eyebrow="t.experience.eyebrow"
@@ -17,23 +17,31 @@
           {{ t.experience.groups[group.key] }}
         </h3>
 
-        <div class="relative mt-8 ml-3 sm:ml-5">
-          <!-- Growing line (scroll-driven where supported) -->
-          <span class="scroll-grow absolute top-1 bottom-0 left-0 w-px origin-top bg-primary/50" />
+        <div data-exp-group class="perspective-stage relative mt-8 ml-3 sm:ml-5">
+          <!-- Growing line driven by GSAP ScrollTrigger across all browsers -->
+          <span
+            data-exp-spine
+            class="absolute top-1 bottom-0 left-0 w-px origin-top bg-gradient-to-b from-accent via-primary/70 to-primary/20"
+          />
 
           <ol class="space-y-10">
             <li
-              v-for="(entry, i) in group.entries"
+              v-for="entry in group.entries"
               :key="entry.id"
-              v-reveal="{ delay: i * 55, y: 22, scale: 0.985, blur: 0 }"
+              data-exp-item
               class="relative pl-10 sm:pl-14"
             >
               <!-- Node dot -->
               <span
-                class="absolute top-2 left-0 h-[11px] w-[11px] -translate-x-1/2 rounded-full bg-accent shadow-[var(--neu-raised-sm)]"
+                data-exp-node
+                class="timeline-node absolute top-2 left-0 h-[11px] w-[11px] -translate-x-1/2 rounded-full bg-accent shadow-[var(--neu-raised-sm)]"
               />
 
-              <div v-spotlight class="glass card-glow rounded-[22px] p-6 sm:p-7">
+              <div
+                data-exp-card
+                v-spotlight
+                class="glass card-glow rounded-[22px] p-6 sm:p-7"
+              >
                 <span class="font-mono text-xs tracking-[0.18em] text-muted-2">{{
                   entry.period
                 }}</span>
@@ -58,13 +66,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import gsap from 'gsap'
 import { Building2 } from 'lucide-vue-next'
 import { useLang } from '@/composables/useLang'
+import { applyChapterDepth, useSectionChoreography } from '@/composables/useScrollChoreography'
 import { experience, type ExperienceGroup } from '@/data/experience'
 import SectionHeading from '@/components/SectionHeading.vue'
 
 const { t, locale } = useLang()
+const experienceEl = ref<HTMLElement | null>(null)
 
 /** Order of the blocks, top to bottom. */
 const groupOrder: ExperienceGroup[] = ['work', 'organization', 'education']
@@ -81,4 +92,63 @@ const groups = computed(() =>
     .map((key) => ({ key, entries: experience.filter((entry) => entry.group === key) }))
     .filter((group) => group.entries.length > 0),
 )
+
+useSectionChoreography(experienceEl, (root) => {
+  applyChapterDepth(root)
+
+  const groupEls = gsap.utils.toArray<HTMLElement>('[data-exp-group]', root)
+
+  for (const groupEl of groupEls) {
+    const spine = groupEl.querySelector('[data-exp-spine]')
+    if (spine) {
+      gsap.fromTo(
+        spine,
+        { scaleY: 0 },
+        {
+          scaleY: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: groupEl,
+            start: 'top 78%',
+            end: 'bottom 58%',
+            scrub: 0.6,
+          },
+        },
+      )
+    }
+
+    const items = gsap.utils.toArray<HTMLElement>('[data-exp-item]', groupEl)
+    for (const item of items) {
+      const card = item.querySelector('[data-exp-card]')
+      const node = item.querySelector('[data-exp-node]')
+
+      if (card) {
+        gsap.from(card, {
+          x: -28,
+          scale: 0.94,
+          opacity: 0,
+          rotateY: 3,
+          duration: 0.85,
+          ease: 'expo.out',
+          scrollTrigger: {
+            trigger: item,
+            start: 'top 84%',
+            once: true,
+          },
+        })
+      }
+
+      if (node) {
+        gsap.to(node, {
+          scrollTrigger: {
+            trigger: item,
+            start: 'top 66%',
+            end: 'bottom 34%',
+            toggleClass: { targets: node, className: 'is-active' },
+          },
+        })
+      }
+    }
+  }
+})
 </script>

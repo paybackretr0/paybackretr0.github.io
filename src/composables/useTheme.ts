@@ -1,14 +1,12 @@
 import { ref } from 'vue'
 import { isLowPower } from '@/composables/usePerfMode'
+import { triggerStagePulse } from '@/composables/useStageFocus'
+import { runThemeShutters } from '@/composables/useTransitionFx'
 
 export type Theme = 'dark' | 'light'
 
-/** Viewport point the theme circle opens from, in px — normally the toggle. */
+/** Optional viewport point kept for API compatibility with Navbar. */
 export type ThemeOrigin = { x: number; y: number }
-
-type ViewTransitionDocument = Document & {
-  startViewTransition?: (callback: () => void) => { finished: Promise<void> }
-}
 
 const STORAGE_KEY = 'theme'
 
@@ -49,49 +47,25 @@ function paint(t: Theme) {
 
 export function useTheme() {
   /**
-   * Switch themes with a circle that opens from the button that was pressed.
-   *
-   * A colour swap only animates the properties someone remembered to put a
-   * transition on, so half the page jumps while the rest fades. The View
-   * Transitions API snapshots the whole frame instead: the old theme stays
-   * painted and the new one is revealed through a growing clip-path, which
-   * moves every surface, shadow and hairline together. Reduced motion and
-   * low-power devices keep the plain instant swap.
+   * Switch themes with the 5-column Architectural Gallery Shutters.
+   * Swaps the theme cleanly behind the closed shutters while firing a 3D
+   * gyroscopic burst on the background sculpture. Reduced motion and low-power
+   * devices keep the plain instant swap.
    */
-  const toggleTheme = (origin?: ThemeOrigin) => {
+  const toggleTheme = (_origin?: ThemeOrigin) => {
     const next: Theme = theme.value === 'dark' ? 'light' : 'dark'
-    const doc = document as ViewTransitionDocument
 
     const animated =
-      typeof doc.startViewTransition === 'function' &&
-      !isLowPower() &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      !isLowPower() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     if (!animated) {
       paint(next)
       return
     }
 
-    // The circle has to reach the farthest corner, or a strip of the old theme
-    // in the opposite corner would never be covered.
-    const x = origin?.x ?? window.innerWidth / 2
-    const y = origin?.y ?? 0
-    const radius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y),
-    )
-
-    const root = document.documentElement
-    root.style.setProperty('--fx-x', `${x}px`)
-    root.style.setProperty('--fx-y', `${y}px`)
-    root.style.setProperty('--fx-r', `${radius}px`)
-    root.dataset.fx = 'theme'
-
-    const transition = doc.startViewTransition?.(() => paint(next))
-    void transition?.finished.finally(() => {
-      // A second switch can start before this one settles; never clear a mode
-      // another transition has already claimed.
-      if (root.dataset.fx === 'theme') delete root.dataset.fx
+    void runThemeShutters(next, () => {
+      paint(next)
+      triggerStagePulse('theme')
     })
   }
 

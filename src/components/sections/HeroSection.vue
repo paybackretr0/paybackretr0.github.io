@@ -2,10 +2,8 @@
   <section
     id="home"
     ref="heroEl"
-    class="relative flex min-h-svh flex-col justify-center overflow-hidden pt-24 pb-10"
+    class="perspective-stage relative flex min-h-svh flex-col justify-center overflow-hidden pt-24 pb-10"
   >
-    <RoomStage />
-
     <div class="relative z-10 mx-auto w-full max-w-6xl px-6">
       <div class="hero-grid">
         <!-- Copy column: the type owns the left half. It drifts a little with
@@ -29,7 +27,7 @@
         <div data-hero class="hero-print">
           <!-- Parallax lives on an inner layer: GSAP writes `translate: none`
                inline on the column it animates, which would cancel it here. -->
-          <div v-parallax="{ speed: 90, depth: 26 }">
+          <div data-hero-print-scrub v-parallax="{ speed: 95, depth: 28 }">
             <PortraitFrame :caption="t.hero.eyebrow" :meta="site.location" />
           </div>
         </div>
@@ -108,11 +106,11 @@ import { useLang } from '@/composables/useLang'
 import { site } from '@/data/site'
 import { projects } from '@/data/projects'
 import { scrollToTarget } from '@/composables/useSmoothScroll'
+import { useSectionChoreography } from '@/composables/useScrollChoreography'
 import SocialLinks from '@/components/SocialLinks.vue'
 import MagneticButton from '@/components/MagneticButton.vue'
 import StatCounter from '@/components/StatCounter.vue'
 import PortraitFrame from '@/components/ui/PortraitFrame.vue'
-import RoomStage from '@/components/stage/RoomStage.vue'
 
 const { t, cvFile, portfolioFile } = useLang()
 
@@ -146,5 +144,58 @@ onMounted(() => {
 onBeforeUnmount(() => {
   timeline?.kill()
   timeline = null
+})
+
+// Dogstudio-style zoom-out recede: as the visitor scrolls past the hero, the
+// editorial spread pulls smoothly back into depth while the portrait shutter-wipes.
+useSectionChoreography(heroEl, (root) => {
+  const grid = root.querySelector('.hero-grid')
+  const printWrap = root.querySelector('[data-hero-print-scrub]')
+  const scrollCue = root.querySelector('.hero-scroll')
+
+  if (grid && window.innerWidth >= 768) {
+    gsap.to(grid, {
+      scale: 0.91,
+      y: -48,
+      opacity: 0.18,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: root,
+        start: 'top top',
+        end: 'bottom top',
+        scrub: 0.65,
+      },
+    })
+  }
+
+  if (printWrap) {
+    gsap.to(printWrap, {
+      rotateX: 6,
+      rotateY: -5,
+      scale: 0.94,
+      clipPath: 'inset(0% 0% 8% 0%)',
+      ease: 'none',
+      scrollTrigger: {
+        trigger: root,
+        start: 'top top',
+        end: 'bottom top',
+        scrub: 0.65,
+      },
+    })
+  }
+
+  if (scrollCue) {
+    gsap.to(scrollCue, {
+      opacity: 0,
+      y: -14,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: root,
+        start: 'top top',
+        end: '22% top',
+        scrub: true,
+      },
+    })
+  }
 })
 </script>

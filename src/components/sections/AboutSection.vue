@@ -1,8 +1,8 @@
 <template>
-  <section id="about" class="section section-tight scroll-mt-24">
+  <section id="about" ref="aboutEl" class="section section-tight scroll-mt-24">
     <div class="grid items-start gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
       <!-- Left: narrative -->
-      <div>
+      <div data-about-narrative>
         <SectionHeading
           index="01"
           :eyebrow="t.about.eyebrow"
@@ -76,10 +76,12 @@
       </div>
 
       <!-- Right: quick facts -->
-      <aside class="lg:sticky lg:top-28">
+      <aside class="perspective-stage lg:sticky lg:top-28">
         <div
+          data-about-card
+          v-tilt="{ max: 4 }"
           v-spotlight
-          class="glass card-glow scroll-rise relative overflow-hidden rounded-[22px] p-8"
+          class="glass card-glow relative overflow-hidden rounded-[22px] p-8"
         >
           <p class="font-mono text-[11px] tracking-[0.24em] text-muted-2 uppercase">
             {{ t.about.factsLabel }}
@@ -103,13 +105,10 @@
           </dl>
 
           <div class="mt-8 flex items-center gap-3 border-t border-line/60 pt-6">
-            <span class="relative flex h-10 w-10 items-center justify-center">
-              <span class="absolute inset-0 animate-ping rounded-full bg-accent/20" />
-              <span
-                class="neu-raised-sm relative flex h-8 w-8 items-center justify-center rounded-full"
-              >
-                <Terminal class="h-4 w-4 text-accent" />
-              </span>
+            <span
+              class="neu-raised-sm flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+            >
+              <Terminal class="h-4 w-4 text-accent" />
             </span>
             <p class="font-mono text-xs text-muted">{{ site.role }} — {{ site.location }}</p>
           </div>
@@ -120,7 +119,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import gsap from 'gsap'
 import {
   Focus,
   GraduationCap,
@@ -131,10 +131,44 @@ import {
   type LucideIcon,
 } from 'lucide-vue-next'
 import { useLang } from '@/composables/useLang'
+import { applyChapterDepth, useSectionChoreography } from '@/composables/useScrollChoreography'
 import { site } from '@/data/site'
 import SectionHeading from '@/components/SectionHeading.vue'
 
 const { t } = useLang()
+const aboutEl = ref<HTMLElement | null>(null)
+
+useSectionChoreography(aboutEl, (root) => {
+  const narrative = root.querySelector<HTMLElement>('[data-about-narrative]')
+  if (narrative) applyChapterDepth(narrative)
+
+  const card = root.querySelector('[data-about-card]')
+  if (!card) return
+
+  // Scrubbed curtain clip-path reveal + subtle 3D perspective glide
+  gsap.fromTo(
+    card,
+    {
+      y: 40,
+      scale: 0.93,
+      rotateY: -5,
+      clipPath: 'inset(10% 0% 10% 0% round 22px)',
+    },
+    {
+      y: -14,
+      scale: 1,
+      rotateY: 0,
+      clipPath: 'inset(0% 0% 0% 0% round 22px)',
+      ease: 'none',
+      scrollTrigger: {
+        trigger: root,
+        start: 'top 86%',
+        end: 'top 24%',
+        scrub: 0.7,
+      },
+    },
+  )
+})
 
 const facts = computed(() => [
   {

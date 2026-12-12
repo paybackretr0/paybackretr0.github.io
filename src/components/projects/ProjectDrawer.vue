@@ -2,16 +2,16 @@
   <Teleport to="body">
     <Transition name="drawer">
       <div v-if="project" class="fixed inset-0 z-[80]">
-        <!-- Backdrop -->
+        <!-- Backdrop (no backdrop-blur over live WebGL → instant 60fps open) -->
         <div
-          class="absolute inset-0 bg-[var(--backdrop)] backdrop-blur-[6px]"
+          class="absolute inset-0 bg-[var(--backdrop)]"
           @click="$emit('close')"
         />
 
         <!-- Panel -->
         <aside
           ref="panelRef"
-          class="glass-strong absolute inset-y-0 right-0 flex w-full max-w-[460px] flex-col overflow-hidden shadow-[var(--drawer-shadow)]"
+          class="drawer-panel absolute inset-y-0 right-0 flex w-full max-w-[460px] flex-col overflow-hidden border-l border-line bg-surface shadow-[var(--drawer-shadow)]"
           role="dialog"
           aria-modal="true"
           :aria-label="project.title[locale]"
@@ -220,6 +220,7 @@ import {
 } from 'lucide-vue-next'
 import { useLang } from '@/composables/useLang'
 import { startSmoothScroll, stopSmoothScroll } from '@/composables/useSmoothScroll'
+import { setStageFocus, setStagePaused } from '@/composables/useStageFocus'
 import type { Project } from '@/data/projects'
 
 const props = defineProps<{ project: Project | null }>()
@@ -265,9 +266,12 @@ watch(
     if (project) {
       lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
       stopSmoothScroll()
+      setStageFocus(null)
+      setStagePaused(true)
       await nextTick()
       closeBtn.value?.focus()
     } else {
+      setStagePaused(false)
       startSmoothScroll()
       // Return focus to whatever opened the drawer.
       lastFocused?.focus()
@@ -309,6 +313,7 @@ function onKeydown(e: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
+  setStagePaused(false)
   startSmoothScroll()
 })
 </script>
@@ -372,13 +377,10 @@ onBeforeUnmount(() => {
   animation-delay: calc(var(--drawer-base, 90ms) + var(--row, 0) * 42ms);
 }
 
-/* A table's columns fill in under its header, one line at a time, 100ms
-   behind the card that holds them. */
+/* Schema rows render immediately inside their animated table card to avoid
+   spawning 30+ simultaneous per-row animations while the drawer slides in. */
 .drawer-schema-row {
-  animation: reveal-row 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(
-    var(--drawer-base, 90ms) + var(--row, 0) * 42ms + 100ms + var(--col, 0) * 26ms
-  );
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -392,18 +394,19 @@ onBeforeUnmount(() => {
 /* Slide-over transition */
 .drawer-enter-active,
 .drawer-leave-active {
-  transition: opacity 0.35s ease;
+  transition: opacity 0.28s ease;
 }
-.drawer-enter-active .glass-strong,
-.drawer-leave-active .glass-strong {
-  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+.drawer-enter-active .drawer-panel,
+.drawer-leave-active .drawer-panel {
+  will-change: transform;
+  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .drawer-enter-from,
 .drawer-leave-to {
   opacity: 0;
 }
-.drawer-enter-from .glass-strong,
-.drawer-leave-to .glass-strong {
-  transform: translateX(100%);
+.drawer-enter-from .drawer-panel,
+.drawer-leave-to .drawer-panel {
+  transform: translate3d(100%, 0, 0);
 }
 </style>

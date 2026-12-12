@@ -46,12 +46,14 @@
       <div class="flex shrink-0 items-center gap-2 sm:gap-2.5">
         <button
           type="button"
-          class="nav-action inline-flex h-9 w-9 items-center justify-center rounded-full border border-line text-copy transition-colors duration-300 hover:border-[var(--bronze-line)] hover:text-accent"
+          class="nav-action inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-line text-copy transition-colors duration-300 hover:border-[var(--bronze-line)] hover:text-accent"
           :aria-label="theme === 'dark' ? t.nav.lightMode : t.nav.darkMode"
           @click="onThemeToggle"
         >
-          <Sun v-if="theme === 'dark'" class="h-[18px] w-[18px]" />
-          <Moon v-else class="h-[18px] w-[18px]" />
+          <Transition name="icon-morph" mode="out-in">
+            <Sun v-if="theme === 'dark'" key="sun" class="h-[18px] w-[18px]" />
+            <Moon v-else key="moon" class="h-[18px] w-[18px]" />
+          </Transition>
         </button>
 
         <button
